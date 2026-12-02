@@ -14,19 +14,26 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Keystore & Android SDK
+      - name: Setup Templates & Keystore
         run: |
-          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /tmp/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
-          mkdir -p ~/.config/godot
-          cat << 'EOF' > ~/.config/godot/editor_settings-4.2.tres
-          [gd_resource type="EditorSettings" format=3]
+          mkdir -p /github/home/.local/share/godot/export_templates/4.2.2.stable
+          FOUND_DEBUG=$(find / -name "android_debug.apk" 2>/dev/null | head -n 1)
+          FOUND_RELEASE=$(find / -name "android_release.apk" 2>/dev/null | head -n 1)
 
-          [resource]
-          export/android/android_sdk_path = "/usr/local/android-sdk"
-          export/android/debug_keystore = "/tmp/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          EOF
+          if [ -n "$FOUND_DEBUG" ]; then
+            cp "$FOUND_DEBUG" /github/home/.local/share/godot/export_templates/4.2.2.stable/android_debug.apk
+          fi
+          if [ -n "$FOUND_RELEASE" ]; then
+            cp "$FOUND_RELEASE" /github/home/.local/share/godot/export_templates/4.2.2.stable/android_release.apk
+          fi
+
+          if [ ! -f /github/home/.local/share/godot/export_templates/4.2.2.stable/android_debug.apk ]; then
+            curl -L -o /tmp/templates.tpz "https://github.com/godotengine/godot/releases/download/4.2.2-stable/Godot_v4.2.2-stable_export_templates.tpz"
+            unzip -q /tmp/templates.tpz -d /tmp/tpl_extract
+            mv /tmp/tpl_extract/templates/* /github/home/.local/share/godot/export_templates/4.2.2.stable/
+          fi
+
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore /tmp/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
 
       - name: Export APK
         run: |
@@ -38,3 +45,4 @@ jobs:
         with:
           name: CageMMA-APK
           path: build/CageMMA.apk
+
