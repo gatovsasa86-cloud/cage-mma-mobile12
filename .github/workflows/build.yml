@@ -14,14 +14,18 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Debug Keystore
+      - name: Setup Android SDK & Debug Keystore
         run: |
           mkdir -p ~/.android
           keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore ~/.android/debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999
+          export ANDROID_HOME=/usr/local/android-sdk
+          export PATH=$PATH:$ANDROID_HOME/platform-tools:$ANDROID_HOME/tools
+          adb start-server || true
 
       - name: Export APK
         run: |
           mkdir -p build
+          export ANDROID_HOME=/usr/local/android-sdk
           godot --headless --verbose --export-debug "Android" build/CageMMA.apk
 
       - name: Upload APK
@@ -29,3 +33,4 @@ jobs:
         with:
           name: CageMMA-APK
           path: build/CageMMA.apk
+
